@@ -9,10 +9,19 @@
       "commit_message": "v1 baseline production",
       "created_at": "2026-12-12T13:24:14+00:00",
       "langfuse_version": 1
+    },
+    {
+      "version": 2,
+      "digest": "sha256:7e4d6cbeb0fa2fa7",
+      "bundle_path": "release/bundles/v2.yaml",
+      "model": "logix-mini",
+      "commit_message": "v2: thêm luật escalate (field yếu nhất ở v1, 65%), luật P1/P2/P3 rõ ràng (priority 70%) và 1 ví dụ JSON; giữ logix-mini, temperature 0.2",
+      "created_at": "2026-12-12T13:25:48+00:00",
+      "langfuse_version": 2
     }
   ],
   "labels": {
-    "production": 1
+    "production": 2
   },
   "label_history": [
     {
@@ -21,6 +30,13 @@
       "to": 1,
       "at": "2026-12-12T13:24:14+00:00",
       "reason": "bootstrap"
+    },
+    {
+      "label": "production",
+      "from": 1,
+      "to": 2,
+      "at": "2026-12-12T13:25:56+00:00",
+      "reason": "rel-77325073ad: gate PASS"
     }
   ]
 }
