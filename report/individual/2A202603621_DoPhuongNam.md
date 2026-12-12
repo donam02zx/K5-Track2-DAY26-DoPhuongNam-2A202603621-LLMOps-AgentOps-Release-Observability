@@ -118,7 +118,7 @@ Log chạy: [cp1-adk-run.log](../../submission/evidence/cp1-adk-run.log). Model 
   3. Giới hạn temperature hợp lệ cho bundle phân loại (ví dụ ≤ 0.5), lint trong CI.
   4. Override cần 2 người duyệt và bắt buộc phát hành canary 5% trước khi lên 100%.
   5. Cảnh báo production khi json_valid < 0.97 hoặc score giảm > 5 điểm trên cửa sổ trượt.
-- **PR có check `eval-gate` đỏ:** PR từ branch `cp5-v3-hotfix` (không merge). Ảnh: `submission/evidence/cp5-pr-red.png`.
+- **PR có check `eval-gate` đỏ:** https://github.com/donam02zx/K5-Track2-DAY26-DoPhuongNam-2A202603621-LLMOps-AgentOps-Release-Observability/pull/2 (không merge). Run: https://github.com/donam02zx/K5-Track2-DAY26-DoPhuongNam-2A202603621-LLMOps-AgentOps-Release-Observability/actions/runs/48981440103 (conclusion `failure`). Ảnh: `submission/evidence/cp5-pr-red.png`.
 
 ## 7. Bonus
 
@@ -144,6 +144,7 @@ Log chạy: [cp1-adk-run.log](../../submission/evidence/cp1-adk-run.log). Model 
 
 - **GitHub Actions chưa bật** trên repo cá nhân. PR #1 tạo ra nhưng tab Checks = 0. Cách xử lý: bật Actions (Settings → Actions → Allow all actions), rồi push một commit rỗng (`9e4fa88`) để kích hoạt lại sự kiện `pull_request`.
 - **Thứ tự commit registry và PR:** CI dùng `release/registry.json` trên branch để biết production là gì. Nếu commit registry (production = v2) trước khi CI chạy, CI sẽ so v2 với chính nó. Cách xử lý: tạo PR khi registry còn production = v1, đợi check xanh, rồi mới commit kết quả release và merge (fast-forward vào `main`).
+- **PR #2 (hotfix) lần đầu báo xanh thay vì đỏ.** Nguyên nhân: tôi đã commit `v3-hotfix.yaml` lên `main` trước khi mở PR. Workflow chỉ gate các bundle mà PR thêm so với `origin/main` (`git diff origin/$BASE_REF...HEAD`), nên CI in "PR không thêm/sửa bundle nào -> bỏ qua gate" và exit 0. Đây cũng là một lỗ hổng quy trình thật: bundle đẩy thẳng lên `main` không bao giờ đi qua gate, vì vậy cần branch protection. Cách xử lý: tạm gỡ file khỏi `main` (`6b01f32`), push lại branch hotfix để CI chạy (run `48981440103` → failure), rồi khôi phục nguyên file trên `main` (digest vẫn `sha256:c64bd612684db816`, khớp registry).
 - **Langfuse Cloud đã gỡ API `GET /api/public/traces` (v3)** từ 16/11/2026: `lf.api.trace.list` trả về `410 LANGFUSE_V3_API_REMOVED`. Tôi chuyển sang `GET /api/public/v2/observations` rồi nhóm theo `traceId` để lấy trace id của CP1.
 - **In tiếng Việt trên console Windows** bị `UnicodeEncodeError` (cp1252) khi tự viết script đọc report. Đặt `PYTHONIOENCODING=utf-8` là chạy được.
 - Python mặc định của máy là 3.14. Tôi tạo venv bằng `py -3.12` để tương thích với google-adk/langfuse.
