@@ -6,7 +6,7 @@
 
 - Họ tên: Đỗ Phương Nam
 - MSSV (trùng `student.yaml`): 2A202603621
-- Email: _(điền email LMS)_
+- Email: 26ai.namdp@vinuni.edu.vn
 - Link repository: https://github.com/donam02zx/K5-Track2-DAY26-DoPhuongNam-2A202603621-LLMOps-AgentOps-Release-Observability
 - Dataset version (in ra khi chạy `eval`): `ds-6a509a9660` (main, 20 ticket); `ds-558cfa6507` (peak, bonus B2)
 - Hệ điều hành / Python: Windows 11 Home / Python 3.12.10 (venv), google-adk 2.16.1, langfuse 4.x
