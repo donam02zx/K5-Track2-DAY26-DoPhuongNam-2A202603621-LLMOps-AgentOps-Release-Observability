@@ -1,0 +1,2 @@
+$ python src/run.py rollback --to-version 2 --reason "Regression sau override v3-hotfix: score 91.7% -> 68.3%, json_valid 100% -> 90% (temperature 1.3)" --ticket INC-2612
+Đã rollback: production -> v2 (release rel-88456f1574)
