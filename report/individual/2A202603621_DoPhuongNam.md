@@ -17,14 +17,14 @@ Log chạy: [cp1-adk-run.log](../../submission/evidence/cp1-adk-run.log). Model 
 
 | Example | Trace id | Nội dung thấy trên Langfuse | Ảnh |
 |---|---|---|---|
-| 1 — hello agent + tool | `e18f6f46f1feefccbe4d4bac608e4c7a` | `invocation [hello_app]` → `agent_run [hello_agent]` → `call_llm` (GENERATION) + `say_hello` (TOOL) | `submission/evidence/cp1-trace-example1.png` |
-| 2 — named trace | `0200f7039983b30f614882a169f3fdea` | tên `hello-agent-request`, tags `google-adk`, `cookbook`, metadata `example = named-trace` | `submission/evidence/cp1-trace-named.png` |
-| 3 — pipeline | `550c963828d367e0d7844ec891ecfdb8` | `invoke_workflow research_pipeline` → `agent_run [researcher]` → `agent_run [writer]`, mỗi agent có `call_llm` riêng kèm token | `submission/evidence/cp1-trace-pipeline.png` |
-| 4 — score | `9077b3ad097e02c245efd5b110e930f2` | span `adk-request` (trace id tạo trước bằng `Langfuse.create_trace_id()`), score `user-feedback` = 1 NUMERIC, comment "The answer was helpful." | `submission/evidence/cp1-trace-score.png` |
+| 1 — hello agent + tool | `e18f6f46f1feefccbe4d4bac608e4c7a` | `invocation [hello_app]` → `agent_run [hello_agent]` → `call_llm` (GENERATION) + `say_hello` (TOOL) | [cp1-trace-example1.png](../../submission/evidence/cp1-trace-example1.png) |
+| 2 — named trace | `0200f7039983b30f614882a169f3fdea` | tên `hello-agent-request`, tags `google-adk`, `cookbook`, metadata `example = named-trace` | [cp1-trace-named.png](../../submission/evidence/cp1-trace-named.png), [metadata](../../submission/evidence/cp1-trace-named-metadata.png), [danh sách tên trace](../../submission/evidence/cp1-trace-named-list.png) |
+| 3 — pipeline | `550c963828d367e0d7844ec891ecfdb8` | `invoke_workflow research_pipeline` → `agent_run [researcher]` → `agent_run [writer]`, mỗi agent có `call_llm` riêng kèm token | [cp1-trace-pipeline.png](../../submission/evidence/cp1-trace-pipeline.png) |
+| 4 — score | `9077b3ad097e02c245efd5b110e930f2` | span `adk-request` (trace id tạo trước bằng `Langfuse.create_trace_id()`), score `user-feedback` = 1 NUMERIC, comment "The answer was helpful." | [cp1-trace-score.png](../../submission/evidence/cp1-trace-score.png) |
 
 Ở Example 3, `writer` nhận đúng nội dung `researcher` tìm được qua session state: `researcher.output_key="research"` và instruction của writer chứa `{research}`. Câu của writer ("Langfuse is a handy open-source LLM engineering platform… tracing, prompt management, and cost tracking") tóm tắt đúng 2 bullet của researcher.
 
-- **Vì sao Example 2 phải dùng `run_async()`:** `propagate_attributes(...)` gắn trace name/tags/metadata vào **OpenTelemetry context** của coroutine hiện tại (dựa trên `contextvars`). `runner.run()` là wrapper đồng bộ: nó chạy event loop của agent trong một **thread khác**, và context OTel của thread gọi không được mang sang. Span tạo trong thread đó vì vậy không có các attribute đã propagate. `run_async()` chạy agent trong cùng task/context với khối `with propagate_attributes(...)`, nên mọi span con (`invocation`, `agent_run`, `call_llm`, `say_hello`) đều nhận các attribute đó. Bằng chứng: trace `0200f703…` (run_async) có tên `hello-agent-request` cùng tags/metadata.
+- **Vì sao Example 2 phải dùng `run_async()`:** `propagate_attributes(...)` gắn trace name/tags/metadata vào **OpenTelemetry context** của coroutine hiện tại (dựa trên `contextvars`). `runner.run()` là wrapper đồng bộ: nó chạy event loop của agent trong một **thread khác**, và context OTel của thread gọi không được mang sang. Span tạo trong thread đó vì vậy không có các attribute đã propagate. `run_async()` chạy agent trong cùng task/context với khối `with propagate_attributes(...)`, nên mọi span con (`invocation`, `agent_run`, `call_llm`, `say_hello`) đều nhận các attribute đó. Bằng chứng: trace `0200f703…` (run_async) có tên `hello-agent-request` cùng tags/metadata. Trong [danh sách trace CP1](../../submission/evidence/cp1-trace-named-list.png), trace Example 1 (`e18f6f46…`, chạy bằng `run()`, không có propagate_attributes) chỉ có tên mặc định `invocation [hello_app]`.
 
 ## 3. CP2 — Release unit và baseline
 
@@ -37,7 +37,7 @@ Log chạy: [cp1-adk-run.log](../../submission/evidence/cp1-adk-run.log). Model 
 |---|---|---|---|---|---|---|---|
 | 75.0% | 90.0% | 70.0% | **65.0%** | 100% | 0% | 1056 ms | $0.000064 |
 
-- **Field yếu nhất: `escalate` (65%, sai 7/20 ticket).** Prompt v1 chỉ nói "escalate là true hoặc false", không có luật khi nào cần escalate. Trên Langfuse lọc theo version `v1-417e8368` (ảnh `submission/evidence/cp2-langfuse-filter-v1.png`):
+- **Field yếu nhất: `escalate` (65%, sai 7/20 ticket).** Prompt v1 chỉ nói "escalate là true hoặc false", không có luật khi nào cần escalate. Trên Langfuse lọc theo version `v1-417e8368` ([ảnh lọc version](../../submission/evidence/cp2-langfuse-filter-v1.png): 70 trace của `v1-417e8368`):
   - Trace `675bdc52276b97368c6743b612b0c468`, ticket **T006**: "Đơn LX518144 trả hàng thành công rồi mà tiền 2.900.000 đồng vẫn chưa về…". Gold `hoan_tien/P2/escalate=false`, output `escalate: true`. Đây là yêu cầu hoàn tiền thường, bị escalate thừa.
   - Trace `3224aff4ee657a532504c01b01a42427`, ticket **T024**: cùng dạng hoàn tiền 250.000 đồng. Gold `escalate=false`, output `escalate: true`.
   - Thêm: trace `2e477a6745fa0841cfcbb27ebea671ba`, ticket **T033**: điện thoại bị ướt hỏng mạch 4.500.000đ. Gold `P1/escalate=true`, output `P3/escalate=false`. Đây là ca nghiêm trọng mà model không escalate, và cũng là lỗi priority (field yếu thứ hai, 70%).
@@ -79,8 +79,8 @@ Log chạy: [cp1-adk-run.log](../../submission/evidence/cp1-adk-run.log). Model 
 - **Release `paused` và `promoted`:**
   - `release --candidate release/bundles/v2.yaml --judge-timeout 0.3` → **PAUSED**, release `rel-c424c0ff34` (20:25:48). Coverage 0.75 < 0.9 ở cả baseline và candidate. Production vẫn là v1. Evidence: `submission/reports/rel-c424c0ff34-{baseline,candidate,gate}.json`, log [cp4-release-v2-paused.log](../../submission/evidence/cp4-release-v2-paused.log).
   - `release --candidate release/bundles/v2.yaml` → **PROMOTED**, release `rel-77325073ad` (20:25:56). Gate PASS, production chuyển v1 → v2. Evidence: `submission/reports/rel-77325073ad-*.json`, log [cp4-release-v2-promoted.log](../../submission/evidence/cp4-release-v2-promoted.log).
-- **PR có check `eval-gate` xanh:** https://github.com/donam02zx/K5-Track2-DAY26-DoPhuongNam-2A202603621-LLMOps-AgentOps-Release-Observability/pull/1. Run: https://github.com/donam02zx/K5-Track2-DAY26-DoPhuongNam-2A202603621-LLMOps-AgentOps-Release-Observability/actions/runs/48980696462 (conclusion `success`, commit `9e4fa88`, CI so v2 với production v1). Ảnh: `submission/evidence/cp4-pr-green.png`.
-- **So sánh trace v1 và v2 trên cùng ticket** (release `rel-77325073ad`; ảnh `submission/evidence/cp4-trace-v1-vs-v2.png`):
+- **PR có check `eval-gate` xanh:** https://github.com/donam02zx/K5-Track2-DAY26-DoPhuongNam-2A202603621-LLMOps-AgentOps-Release-Observability/pull/1. Run: https://github.com/donam02zx/K5-Track2-DAY26-DoPhuongNam-2A202603621-LLMOps-AgentOps-Release-Observability/actions/runs/48980696462 (conclusion `success`, commit `9e4fa88`, CI so v2 với production v1). Ảnh: [log gate PASS trên CI](../../submission/evidence/cp4-pr-green.png), [tổng quan run](../../submission/evidence/cp4-ci-run-summary.png), [danh sách run](../../submission/evidence/cp4-cp5-actions-runs.png).
+- **So sánh trace v1 và v2 trên cùng ticket** (release `rel-77325073ad`; ảnh [v1 T006](../../submission/evidence/cp4-trace-v1-T006.png) và [v2 T006](../../submission/evidence/cp4-trace-v2-T006.png): v1 `escalate: true`, field_accuracy 0.67, 239 tokens; v2 `escalate: false`, field_accuracy 1.00, 366 tokens):
   - **T006** (hoàn tiền thường): v1 `ad34e3b2ae3e35c87bcfbc655eb6ee84` sai escalate (true), v2 `9387a9fc298832338f8804424916cd02` đúng cả 3 field.
   - **T033** (điện thoại hỏng 4.5 triệu): v1 `3307fed021abe3f63d51276594823883` sai priority + escalate, v2 `74b6fbda4803107d92e7aae738c019d5` đúng cả 3 field (P1, escalate=true).
 
@@ -99,7 +99,7 @@ Log chạy: [cp1-adk-run.log](../../submission/evidence/cp1-adk-run.log). Model 
 - **Thay đổi trong hotfix** ([cp5-diff-v2-v3.log](../../submission/evidence/cp5-diff-v2-v3.log)): trường pinned duy nhất khác nhau là `params`, cụ thể `{"temperature": 0.2, "max_tokens": 256}` → `{"temperature": 1.3, "max_tokens": 256}`. Prompt, model và tools giữ nguyên. Commit message nói về "summary", nhưng temperature tác động lên **toàn bộ** output, kể cả các trường phân loại và cấu trúc JSON.
 - **Nguyên nhân gốc và chuỗi bằng chứng:** `temperature` 0.2 → 1.3 gây ra 2 hệ quả.
   1. **Output phân loại ngẫu nhiên hơn:** gate run `rel-ee5cb5cccd` cho category 95% → 75%, priority 90% → 65%, escalate 90% → 65%.
-  2. **JSON hỏng** (temperature > 1.0): json_valid 100% → 90%. Trace lọc theo version `cand-c64bd612` (ảnh `submission/evidence/cp5-trace-hotfix-1.png`, `-2.png`):
+  2. **JSON hỏng** (temperature > 1.0): json_valid 100% → 90%. Trace lọc theo version `cand-c64bd612` ([ảnh 1](../../submission/evidence/cp5-trace-hotfix-1.png), [ảnh 2](../../submission/evidence/cp5-trace-hotfix-2.png)):
      - Trace `2163e4187471f88ba10b8a958f052bcf`, ticket **T024**: output `{"category": "hoan_tien", "priority": P2", "escalate": true, …}`. Thiếu dấu `"` trước `P2` nên JSON không parse được, trace ở mức WARNING "JSON không hợp lệ". Cùng ticket này, v2 (`65651d830f0912a1579647260042df86`) cho JSON hợp lệ (category/priority đúng).
      - Trace `012f48ce73a5af9d1bc38eab43a7d0eb`, ticket **T042**: `"priority": P3"`, cũng là JSON hỏng (v2: `9f540597a92f16932549872d2bbc402a` hợp lệ).
      - Trace `7f96d030cf0b60675de81d40d56bce2b`, ticket **T019** (màn hình 27" hỏng mạch 11.5 triệu): JSON hợp lệ nhưng ra `P2/escalate=false` thay vì `P1/true`. Ca nghiêm trọng bị hạ cấp.
@@ -118,7 +118,7 @@ Log chạy: [cp1-adk-run.log](../../submission/evidence/cp1-adk-run.log). Model 
   3. Giới hạn temperature hợp lệ cho bundle phân loại (ví dụ ≤ 0.5), lint trong CI.
   4. Override cần 2 người duyệt và bắt buộc phát hành canary 5% trước khi lên 100%.
   5. Cảnh báo production khi json_valid < 0.97 hoặc score giảm > 5 điểm trên cửa sổ trượt.
-- **PR có check `eval-gate` đỏ:** https://github.com/donam02zx/K5-Track2-DAY26-DoPhuongNam-2A202603621-LLMOps-AgentOps-Release-Observability/pull/2 (không merge). Run: https://github.com/donam02zx/K5-Track2-DAY26-DoPhuongNam-2A202603621-LLMOps-AgentOps-Release-Observability/actions/runs/48981440103 (conclusion `failure`). Ảnh: `submission/evidence/cp5-pr-red.png`.
+- **PR có check `eval-gate` đỏ:** https://github.com/donam02zx/K5-Track2-DAY26-DoPhuongNam-2A202603621-LLMOps-AgentOps-Release-Observability/pull/2 (không merge). Run: https://github.com/donam02zx/K5-Track2-DAY26-DoPhuongNam-2A202603621-LLMOps-AgentOps-Release-Observability/actions/runs/48981440103 (conclusion `failure`). Ảnh: [PR #2 check đỏ](../../submission/evidence/cp5-pr-red.png).
 
 ## 7. Bonus
 
